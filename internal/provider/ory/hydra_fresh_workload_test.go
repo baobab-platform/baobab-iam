@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
@@ -38,7 +39,7 @@ func TestFreshWorkloadIndependentSecurityReadback(t *testing.T) {
 		{name: "missing-grant", field: "grant_types", value: nil},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			exists, reads, writes := tc.existing, 0, 0
+			exists, reads, writes, updates := tc.existing, 0, 0, 0
 			var stored map[string]any
 			var state sync.Mutex
 			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -65,15 +66,24 @@ func TestFreshWorkloadIndependentSecurityReadback(t *testing.T) {
 				case http.MethodPost:
 					writes++
 					if err := json.NewDecoder(r.Body).Decode(&value); err != nil {
-						t.Error("invalid request")
+						t.Error("invalid create request")
 						http.Error(w, "invalid request", http.StatusBadRequest)
 						return
 					}
 					stored = value
 					exists = true
 					status = http.StatusCreated
+				case http.MethodPut:
+					updates++
+					if err := json.NewDecoder(r.Body).Decode(&value); err != nil {
+						t.Error("invalid cleanup update")
+						http.Error(w, "invalid request", http.StatusBadRequest)
+						return
+					}
+					stored = value
+					exists = true
 				default:
-					t.Error("fresh workload attempted replacement")
+					t.Errorf("unexpected Hydra method %s", r.Method)
 					http.Error(w, "invalid request", http.StatusBadRequest)
 					return
 				}
@@ -92,19 +102,26 @@ func TestFreshWorkloadIndependentSecurityReadback(t *testing.T) {
 			state.Lock()
 			defer state.Unlock()
 			if tc.existing {
-				if err == nil || w != nil || writes != 0 || reads != 1 {
+				if err == nil || w != nil || writes != 0 || updates != 0 || reads != 1 {
 					t.Fatal("existing client not refused before mutation")
 				}
 				return
 			}
-			if writes != 1 || reads != 2 {
-				t.Fatal("creation was not independently read back")
-			}
 			if tc.field != "" {
-				if err == nil || w != nil {
-					t.Fatal("changed issuer authority accepted")
+				if err == nil || w != nil || writes != 1 || updates != 1 || reads != 4 {
+					t.Fatal("mismatched issuer configuration was not independently read back and disabled")
+				}
+				if tc.field == "grant_types" {
+					if !strings.Contains(err.Error(), "issuer state UNKNOWN") {
+						t.Fatal("unverified provider disable was not reported as UNKNOWN")
+					}
+				} else if !strings.Contains(err.Error(), "provider-side disable was verified") {
+					t.Fatal("verified provider disable was not reported")
 				}
 				return
+			}
+			if writes != 1 || updates != 0 || reads != 2 {
+				t.Fatal("creation was not independently read back")
 			}
 			if err != nil || w == nil || len(w.ClientSecret) < 32 {
 				t.Fatal("valid fresh client denied")
