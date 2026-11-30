@@ -107,9 +107,12 @@ The repository CI's INT-02 real Keycloak-to-CP browser flow is a separate
 synthetic integration check, not the deferred People workload exercise. Its
 28 November 2026 run failed during the synthetic human MFA browser step
 (login_normal_mfa, HTTP 500, FORM_U1P1T0O0); the harness then destroyed its
-disposable IAM, CP, database and network resources. The corrected current-head
-run on 30 November 2026 ([IAM PR #190 CI](https://github.com/baobab-platform/baobab-iam/actions/runs/46447282352),
+disposable IAM, CP, database and network resources. The 30 November 2026 run on pre-endpoint-correction head
+`1d1e8373d08f440b59d99bba26ef47d915e51745` ([IAM PR #190 CI](https://github.com/baobab-platform/baobab-iam/actions/runs/46447282352),
 [INT-02](https://github.com/baobab-platform/baobab-iam/actions/runs/46447283139))
-passed the real Keycloak-to-CP L4-01 browser flow. Preserve the historical
-failure record; do not treat the later synthetic pass as evidence for the
-deferred owner-supervised People workload issuance/revocation exercise.
+passed the real Keycloak-to-CP L4-01 browser flow. The separate Kratos/Hydra
+admin endpoint correction is now on head
+`dc19c884a4c1a41413290bf19df49d7024f1e4ea`; its exact-head INT-02 rerun is
+pending. Preserve both historical observations; do not treat the synthetic
+pass as evidence for the deferred owner-supervised People workload
+issuance/revocation exercise.
