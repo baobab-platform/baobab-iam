@@ -20,6 +20,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -180,23 +181,51 @@ func validateCredentialPath(path string) error {
 	return nil
 }
 
-func privateAdmin(raw string) error {
+func privateAdminPort(raw string) (int, error) {
 	u, err := url.Parse(raw)
 	if err != nil || u == nil || !u.IsAbs() || u.Host == "" || u.Hostname() == "" ||
 		u.User != nil || u.Opaque != "" || u.RawQuery != "" || u.ForceQuery ||
 		strings.Contains(raw, "#") || strings.HasSuffix(u.Host, ":") ||
 		u.Fragment != "" || u.RawFragment != "" || u.Path != "" || u.RawPath != "" ||
 		strings.TrimSpace(raw) != raw || strings.ContainsAny(raw, "\\\r\n\t") {
-		return errors.New("invalid private Hydra administrative endpoint")
+		return 0, errors.New("invalid private Ory administrative endpoint")
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil || port < 1 || port > 65535 {
+		return 0, errors.New("Ory admin endpoint requires an explicit valid TCP port")
 	}
 	// The developer port-forward/Compose private network must terminate on
 	// loopback. A public management plane is never a provisioning option.
 	h := u.Hostname()
 	ip := net.ParseIP(h)
 	if u.Scheme != "http" || (h != "localhost" && (ip == nil || !ip.IsLoopback())) {
-		return errors.New("Hydra admin must be loopback-only HTTP through a private port forward")
+		return 0, errors.New("Ory admin must be loopback-only HTTP through a private port forward")
 	}
-	return nil
+	return port, nil
+}
+
+func privateAdmin(raw string) error {
+	_, err := privateAdminPort(raw)
+	return err
+}
+
+func adminEndpoints(getenv func(string) string) (string, string, error) {
+	kratosURL := getenv("ORY_KRATOS_ADMIN_URL")
+	hydraURL := getenv("ORY_HYDRA_ADMIN_URL")
+	kratosPort, err := privateAdminPort(kratosURL)
+	if err != nil {
+		return "", "", fmt.Errorf("ORY_KRATOS_ADMIN_URL: %w", err)
+	}
+	hydraPort, err := privateAdminPort(hydraURL)
+	if err != nil {
+		return "", "", fmt.Errorf("ORY_HYDRA_ADMIN_URL: %w", err)
+	}
+	// Both admin planes are loopback-only, so a shared port would alias the
+	// two runtimes even if one URL used localhost and the other 127.0.0.1.
+	if kratosPort == hydraPort {
+		return "", "", errors.New("Kratos and Hydra admin endpoints must use distinct loopback TCP ports")
+	}
+	return kratosURL, hydraURL, nil
 }
 func run(getenv func(string) string, out io.Writer, now time.Time) (runErr error) {
 	if getenv("BAOBAB_ENVIRONMENT") != "development" {
@@ -230,15 +259,16 @@ func run(getenv func(string) string, out io.Writer, now time.Time) (runErr error
 	if err := verifyApproval(plan, a, keys, action, now); err != nil {
 		return err
 	}
-	if err := privateAdmin(getenv("ORY_HYDRA_ADMIN_URL")); err != nil {
+	kratosAdminURL, hydraAdminURL, err := adminEndpoints(getenv)
+	if err != nil {
 		return err
 	}
 	issuer := getenv("ORY_PUBLIC_ISSUER")
 	if issuer == "" || !strings.HasPrefix(issuer, "https://") {
 		return errors.New("explicit HTTPS Ory issuer required")
 	}
-	adapter, err := ory.NewAdapter(ory.Config{KratosAdminURL: getenv("ORY_HYDRA_ADMIN_URL"),
-		HydraAdminURL: getenv("ORY_HYDRA_ADMIN_URL"), PublicIssuer: issuer, RequestTimeout: 15 * time.Second})
+	adapter, err := ory.NewAdapter(ory.Config{KratosAdminURL: kratosAdminURL,
+		HydraAdminURL: hydraAdminURL, PublicIssuer: issuer, RequestTimeout: 15 * time.Second})
 	if err != nil {
 		return err
 	}
