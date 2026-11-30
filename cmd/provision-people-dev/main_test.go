@@ -164,7 +164,6 @@ func TestAdminEndpointAndPrivateFileChecks(t *testing.T) {
 	}
 }
 
-
 func TestAdminEndpointsRequireSeparatePrivatePorts(t *testing.T) {
 	tests := []struct {
 		name       string
