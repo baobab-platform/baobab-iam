@@ -111,7 +111,7 @@ func TestFreshWorkloadIndependentSecurityReadback(t *testing.T) {
 				if err == nil || w != nil || writes != 1 || updates != 1 || reads != 4 {
 					t.Fatal("mismatched issuer configuration was not independently read back and disabled")
 				}
-				if tc.field == "grant_types" {
+				if tc.name == "extra-grant" {
 					if !strings.Contains(err.Error(), "issuer state UNKNOWN") {
 						t.Fatal("unverified provider disable was not reported as UNKNOWN")
 					}
