@@ -107,6 +107,9 @@ The repository CI's INT-02 real Keycloak-to-CP browser flow is a separate
 synthetic integration check, not the deferred People workload exercise. Its
 28 November 2026 run failed during the synthetic human MFA browser step
 (login_normal_mfa, HTTP 500, FORM_U1P1T0O0); the harness then destroyed its
-disposable IAM, CP, database and network resources. This failure is not waived
-as deferred People evidence. It must be diagnosed in the owning integration
-harness or IAM integration before the required CI suite can be called green.
+disposable IAM, CP, database and network resources. The corrected current-head
+run on 30 November 2026 ([IAM PR #190 CI](https://github.com/baobab-platform/baobab-iam/actions/runs/46447282352),
+[INT-02](https://github.com/baobab-platform/baobab-iam/actions/runs/46447283139))
+passed the real Keycloak-to-CP L4-01 browser flow. Preserve the historical
+failure record; do not treat the later synthetic pass as evidence for the
+deferred owner-supervised People workload issuance/revocation exercise.
