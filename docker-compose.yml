@@ -1,7 +1,7 @@
 # docker-compose.yml – local development stack
 services:
   postgres:
-    image: postgres@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
+    image: postgres@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     container_name: baobab-iam-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-baobab_iam}
