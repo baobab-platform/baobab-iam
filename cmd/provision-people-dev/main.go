@@ -28,12 +28,12 @@ import (
 )
 
 const (
-	clientID     = "baobab-erp-people-reader-dev"
+	clientID                   = "baobab-erp-people-reader-dev"
 	credentialCustodyDirectory = "/var/lib/baobab/iam/people-dev/credentials"
-	sharedCommit = "c0d3dd935e4b635fd38f113b280a220e552bc908"
-	audience     = "baobab-control-plane"
-	scopeContext = "context:resolve"
-	scopeRead    = "people:provider:read"
+	sharedCommit               = "c0d3dd935e4b635fd38f113b280a220e552bc908"
+	audience                   = "baobab-control-plane"
+	scopeContext               = "context:resolve"
+	scopeRead                  = "people:provider:read"
 )
 
 type Plan struct {
@@ -136,6 +136,7 @@ func verifyApproval(plan Plan, approval Approval, trust Keyring, action string, 
 	}
 	return nil
 }
+
 type credentialFile interface {
 	io.Writer
 	Sync() error
