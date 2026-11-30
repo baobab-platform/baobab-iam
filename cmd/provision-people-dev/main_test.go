@@ -153,13 +153,79 @@ func TestAdminEndpointAndPrivateFileChecks(t *testing.T) {
 	for _, endpoint := range []string{"https://example.com", "http://hydra-admin:4445",
 		"http://evil.test", "http://127.0.0.1:4445/path", "http://a:b@localhost:4445",
 		"http://127.0.0.1:4445?mode=unsafe", "http://127.0.0.1:4445?",
-		"http://127.0.0.1:4445#", "http://127.0.0.1:", ""} {
+		"http://127.0.0.1:4445#", "http://127.0.0.1:", "http://127.0.0.1",
+		"http://127.0.0.1:0", "http://127.0.0.1:65536", "http://127.0.0.1:abc", ""} {
 		if err := privateAdmin(endpoint); err == nil {
 			t.Fatalf("public/noncanonical admin accepted: %q", endpoint)
 		}
 	}
 	if err := privateAdmin("http://127.0.0.1:4445"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+
+func TestAdminEndpointsRequireSeparatePrivatePorts(t *testing.T) {
+	tests := []struct {
+		name       string
+		kratosURL  string
+		hydraURL   string
+		wantErr    bool
+	}{
+		{
+			name:      "distinct loopback ports",
+			kratosURL: "http://127.0.0.1:4434",
+			hydraURL:  "http://127.0.0.1:4445",
+		},
+		{
+			name:      "same endpoint",
+			kratosURL: "http://127.0.0.1:4445",
+			hydraURL:  "http://127.0.0.1:4445",
+			wantErr:   true,
+		},
+		{
+			name:      "loopback hostname alias on same port",
+			kratosURL: "http://localhost:4445",
+			hydraURL:  "http://127.0.0.1:4445",
+			wantErr:   true,
+		},
+		{
+			name:      "missing Kratos endpoint",
+			hydraURL:  "http://127.0.0.1:4445",
+			wantErr:   true,
+		},
+		{
+			name:      "missing Hydra endpoint",
+			kratosURL: "http://127.0.0.1:4434",
+			wantErr:   true,
+		},
+		{
+			name:      "public Kratos endpoint",
+			kratosURL: "https://kratos.example.test:4434",
+			hydraURL:  "http://127.0.0.1:4445",
+			wantErr:   true,
+		},
+		{
+			name:      "public Hydra endpoint",
+			kratosURL: "http://127.0.0.1:4434",
+			hydraURL:  "https://hydra.example.test:4445",
+			wantErr:   true,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env := map[string]string{
+				"ORY_KRATOS_ADMIN_URL": tc.kratosURL,
+				"ORY_HYDRA_ADMIN_URL":  tc.hydraURL,
+			}
+			kratosURL, hydraURL, err := adminEndpoints(func(key string) string { return env[key] })
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("adminEndpoints() error = %v, wantErr %v", err, tc.wantErr)
+			}
+			if !tc.wantErr && (kratosURL != tc.kratosURL || hydraURL != tc.hydraURL) {
+				t.Fatalf("admin endpoints were not preserved: Kratos=%q Hydra=%q", kratosURL, hydraURL)
+			}
+		})
 	}
 }
 
