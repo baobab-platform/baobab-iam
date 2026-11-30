@@ -25,7 +25,7 @@ jobs:
       packages: write
       attestations: write
       id-token: write
-    uses: baobab-platform/shared/.github/workflows/reusable-staging-image.yml@5664b1669736ddc0807709c9d2a1646325c4309a # shared main; staging workflows are not in a promoted release (v2.3.0) yet
+    uses: baobab-platform/shared/.github/workflows/reusable-staging-image.yml@21bb6787b4f01e2553cda7d0c2ec49a7848dff15 # shared main; staging workflows are not in a promoted release (v2.3.0) yet
     with:
       dockerfile: ${{ matrix.dockerfile }}
       image: ${{ matrix.image }}
