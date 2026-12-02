@@ -166,10 +166,10 @@ func TestAdminEndpointAndPrivateFileChecks(t *testing.T) {
 
 func TestAdminEndpointsRequireSeparatePrivatePorts(t *testing.T) {
 	tests := []struct {
-		name       string
-		kratosURL  string
-		hydraURL   string
-		wantErr    bool
+		name      string
+		kratosURL string
+		hydraURL  string
+		wantErr   bool
 	}{
 		{
 			name:      "distinct loopback ports",
@@ -189,9 +189,9 @@ func TestAdminEndpointsRequireSeparatePrivatePorts(t *testing.T) {
 			wantErr:   true,
 		},
 		{
-			name:      "missing Kratos endpoint",
-			hydraURL:  "http://127.0.0.1:4445",
-			wantErr:   true,
+			name:     "missing Kratos endpoint",
+			hydraURL: "http://127.0.0.1:4445",
+			wantErr:  true,
 		},
 		{
 			name:      "missing Hydra endpoint",
