@@ -62,7 +62,7 @@ jobs:
       - name: Verify governed Shared projection builder
         run: python3 -m unittest discover -s tests/unit -p 'test_workload_token_profiles.py'
       - name: Provision pinned Node 24 browser qualification runtime
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
       - name: Install pinned WebAuthn browser and Chromium
