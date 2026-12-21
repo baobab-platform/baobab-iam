@@ -2,7 +2,7 @@
 # This image is a COMPONENT, not an activated provider or deployment.
 # Pin the upstream multi-arch digest to the same reviewed Go base as
 # Dockerfile.federation-authority. Never obtain a toolchain at runtime.
-FROM golang:1.27.3-alpine@sha256:f2c872bcee949b7be9c490efd02b48a8a2fbf947cdf533f1c58525ec9d8170fd AS build
+FROM golang:1.27.5-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS build
 ENV GOTOOLCHAIN=local CGO_ENABLED=0 GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
 WORKDIR /src
 COPY go.mod go.sum ./
